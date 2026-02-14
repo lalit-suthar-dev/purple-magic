@@ -27,7 +27,9 @@
         }
 
         body {
-            height: 100vh;
+            min-height: 100vh;
+            /* instead of height */
+            height: auto;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -36,7 +38,10 @@
                 radial-gradient(1000px 700px at 50% 90%, #0a3d8f 0%, transparent 60%),
                 linear-gradient(135deg, var(--bg1), var(--bg2));
             color: var(--text);
-            overflow: hidden;
+            overflow-x: hidden;
+            /* allow vertical scroll */
+            padding: 18px 0;
+            /* safe space on small screens */
         }
 
         /* soft floating particles */
@@ -296,6 +301,73 @@
             filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.3));
         }
 
+        /* Balloons */
+        .balloon {
+            position: fixed;
+            left: var(--x);
+            top: 110%;
+            width: var(--w);
+            height: calc(var(--w) * 1.25);
+            border-radius: 999px 999px 999px 999px;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 35%),
+                linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(0, 0, 0, 0.05));
+            box-shadow: 0 18px 28px rgba(0, 0, 0, 0.25);
+            opacity: 0.95;
+            z-index: 4;
+            pointer-events: none;
+            animation: balloonRise var(--t) linear forwards;
+            filter: saturate(1.1);
+        }
+
+        /* balloon color layer */
+        .balloon::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: var(--c);
+            opacity: 0.95;
+            mix-blend-mode: screen;
+        }
+
+        /* knot */
+        .balloon::after {
+            content: "";
+            position: absolute;
+            left: 50%;
+            bottom: -6px;
+            transform: translateX(-50%) rotate(45deg);
+            width: 10px;
+            height: 10px;
+            background: var(--c);
+            border-radius: 2px;
+        }
+
+        /* string */
+        .balloon .string {
+            position: absolute;
+            left: 50%;
+            top: 100%;
+            transform: translateX(-50%);
+            width: 2px;
+            height: var(--string);
+            background: rgba(255, 255, 255, 0.35);
+            border-radius: 999px;
+            filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25));
+        }
+
+        @keyframes balloonRise {
+            0% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 0.95;
+            }
+
+            100% {
+                transform: translateY(-150vh) rotate(var(--rot));
+                opacity: 0;
+            }
+        }
+
         @keyframes rise {
             to {
                 transform: translateY(-140vh);
@@ -313,6 +385,88 @@
         .mono {
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
             color: rgba(255, 255, 255, 0.78);
+        }
+
+        .celebrateWrap {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            margin: 10px 0 14px;
+            opacity: 0;
+            transform: translateY(10px) scale(0.98);
+            transition: opacity 450ms ease, transform 450ms ease;
+        }
+
+        .celebrateWrap.show {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        .celebrateGif {
+            width: 120px;
+            height: auto;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 18px 30px rgba(0, 0, 0, 0.28);
+        }
+
+        /* cute little bounce */
+        .celebrateWrap.show .celebrateGif {
+            animation: gifBounce 0.9s ease both;
+        }
+
+        .celebrateWrap.show .celebrateGif:nth-child(2) {
+            animation-delay: 120ms;
+        }
+
+        @keyframes gifBounce {
+            0% {
+                transform: translateY(10px) scale(0.92);
+                opacity: 0.2;
+            }
+
+            60% {
+                transform: translateY(-6px) scale(1.02);
+                opacity: 1;
+            }
+
+            100% {
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        @media (max-width: 420px) {
+            .card {
+                padding: 18px;
+            }
+
+            .panel {
+                padding: 14px;
+            }
+
+            .seal {
+                width: 46px;
+                height: 46px;
+                border-radius: 14px;
+                right: 12px;
+                top: 12px;
+            }
+
+            .msg {
+                padding-right: 0;
+            }
+
+            /* stop squeezing text */
+            .celebrateGif {
+                width: 96px;
+                border-radius: 14px;
+            }
+
+            .badge {
+                padding: 8px 12px;
+                font-size: 13px;
+            }
         }
     </style>
 </head>
@@ -390,6 +544,9 @@
 
                 <div class="letter">
                     <div class="seal">💜</div>
+                    <div class="celebrateWrap" id="celebrateWrap">
+                        <img src="assets/bubu.gif" class="celebrateGif" alt="Bubu" />
+                    </div>
                     <div class="msg" id="finalMsg">
                         Happy Birthday 💫<br />
                         Tum meri life ka woh calm moment ho…
@@ -437,6 +594,7 @@
         const yourName = document.getElementById("yourName");
 
         const boom = document.getElementById("boom");
+        const celebrateWrap = document.getElementById("celebrateWrap");
         // const copyBtn = document.getElementById("copyBtn");
 
         // ====== State ======
@@ -524,9 +682,12 @@
                     setTimeout(() => {
                         stage2.classList.remove("active");
                         stage3.classList.add("active");
+
+                        celebrateWrap.classList.add("show");
                         // initial confetti + hearts
                         burstConfetti();
                         spawnHearts(18);
+                        spawnBalloons(8);
                     }, 650);
                 } else {
                     loadBar.style.width = p.toFixed(0) + "%";
@@ -535,27 +696,28 @@
             }, 220);
         }
 
-// ====== Copy wish ======
-//         copyBtn.addEventListener("click", async () => {
-//             const text = `Happy Birthday, ${currentHerName} 💜
-// Tum meri life ka woh calm moment ho jo hectic din ko bhi soft bana deta hai.
-// Bas ek wish: tum hamesha khush raho ✨
-// Agar ye padh ke thodi si smile aayi… toh mera gift complete 😊
-// — ${DEFAULT_YOUR_NAME}`;
-//             try {
-//                 await navigator.clipboard.writeText(text);
-//                 copyBtn.textContent = "✅ Copied!";
-//                 setTimeout(() => copyBtn.textContent = "📋 Copy wish", 1400);
-//             } catch (e) {
-//                 alert("Copy not supported on this browser. You can manually select & copy.");
-//             }
-//         });
+        // ====== Copy wish ======
+        //         copyBtn.addEventListener("click", async () => {
+        //             const text = `Happy Birthday, ${currentHerName} 💜
+        // Tum meri life ka woh calm moment ho jo hectic din ko bhi soft bana deta hai.
+        // Bas ek wish: tum hamesha khush raho ✨
+        // Agar ye padh ke thodi si smile aayi… toh mera gift complete 😊
+        // — ${DEFAULT_YOUR_NAME}`;
+        //             try {
+        //                 await navigator.clipboard.writeText(text);
+        //                 copyBtn.textContent = "✅ Copied!";
+        //                 setTimeout(() => copyBtn.textContent = "📋 Copy wish", 1400);
+        //             } catch (e) {
+        //                 alert("Copy not supported on this browser. You can manually select & copy.");
+        //             }
+        //         });
 
 
-// ====== Extra magic button ======
+        // ====== Extra magic button ======
         boom.addEventListener("click", () => {
             burstConfetti();
-            spawnHearts(28);
+            spawnHearts(22);
+            spawnBalloons(14);
         });
 
         // ====== Hearts ======
@@ -643,6 +805,42 @@
                 }
             }
             requestAnimationFrame(tick);
+        }
+
+        function spawnBalloons(count) {
+            const colors = [
+                "linear-gradient(180deg,#ff6bd6,#b84bff)",
+                "linear-gradient(180deg,#7b2cff,#ff4fd8)",
+                "linear-gradient(180deg,#66a6ff,#8b5cff)",
+                "linear-gradient(180deg,#ff4fd8,#ff9bd6)",
+                "linear-gradient(180deg,#b18cff,#ffffff)"
+            ];
+
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement("div");
+                el.className = "balloon";
+
+                const x = Math.random() * 100;                // horizontal
+                const w = (Math.random() * 22 + 34).toFixed(0) + "px";   // size
+                const t = (Math.random() * 3.5 + 5.0).toFixed(2) + "s";  // duration
+                const rot = ((Math.random() * 30) - 15).toFixed(0) + "deg";
+                const stringH = (Math.random() * 70 + 60).toFixed(0) + "px";
+
+                el.style.setProperty("--x", x + "vw");
+                el.style.setProperty("--w", w);
+                el.style.setProperty("--t", t);
+                el.style.setProperty("--rot", rot);
+                el.style.setProperty("--string", stringH);
+                el.style.setProperty("--c", colors[Math.floor(Math.random() * colors.length)]);
+
+                const string = document.createElement("div");
+                string.className = "string";
+                el.appendChild(string);
+
+                document.body.appendChild(el);
+
+                setTimeout(() => el.remove(), (parseFloat(t) * 1000) + 300);
+            }
         }
     </script>
 </body>
